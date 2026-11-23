@@ -1,0 +1,158 @@
+/*
+Goal with query is to join to mrcontp, look at the ratio on mkt channel to what we already know as new or trade(upgrade) 
+
+Then apply the same logic to the remaining tours.
+
+Right now limit to 2025 for testing. 
+
+
+*/
+
+--count how many contracts in 2025 have a suvery Id 
+SELECT contr_orig,
+SUM(CASE WHEN survey_no>0 OR survey_no IS NOT NULL THEN 1 ELSE 0 END) as survey_count,
+SUM(CASE WHEN survey_no=0 OR survey_no IS NULL THEN 1 ELSE 0 END) as nosurvey_count
+
+FROm MRCONTP
+
+WHERE EXTRACT(year from contr_date)=2025
+--AND contr_orig IN ('N','U')
+
+GROUP BY contr_orig
+--This tells me that the new and upgrade contracts most likely have a tour, the other contract types might not 
+
+;
+--How many of the suvery_no in MRCONTP are in the tour table? 
+
+SELECT *
+
+FROM FPA_TOURS_JOIN_SOFTSCORE T
+JOIN MRCONTP M ON M.survey_no=T.sales_effort_seq_id
+
+WHERE (EXTRACT(year from contr_date)=2025 OR EXTRACT(year from tour_date)=2025)
+AND contr_orig IN ('N','U')
+AND(sales_effort_seq_id IS NULL AND survey_no IS NOT NULL)
+
+--This tells me the all the survey_no in the MRCONTP table are in the tours table  
+
+
+;
+
+SELECT 
+--max(contr_date) 
+contr_orig,
+SUM(CASE when survey_no IS NULL THEN 1 ELSE 0 END) as num_null,
+SUM(CASE when survey_no is NOT NULL THEN 1 ELSE 0 END) as num_pop
+
+FROM MRCONTP
+WHERE contr_orig IN ('N','U')
+AND EXTRACT(year from contr_date)=2025
+-- When I populated this for 2023 and 2024 the number of null suvery nums is only one per year. the increase in 2025 is from VI
+
+GROUP BY contr_orig
+;
+
+--Just to see what mkt types are in the tours table 
+SELECT DISTINCT mkt_type, COUNT(sales_effort_seq_id)
+
+FROm FPA_TOURS_JOIN_SOFTSCORE
+
+WHERE EXTRACT (year from tour_date) =2025 
+
+GROUP BY mkt_type
+
+
+;
+---------------------------------------------------------------------------------------------------------------
+-- Main query 
+
+with base as (
+SELECT EXTRACT (MONTH FROM t_date)||' '||EXTRACT (year from t_date) as tour_monyear, contr_cso as contr_cso, tour_cso as tour_cso,
+CASE WHEN contr_mkt_typ IN ('A','L') THEN 'N' --Forcing A and L mkt types into New
+    WHEN contr_orig NOT IN ('N','U') THEN 'U'
+    ELSE contr_orig END as contr_orig,  
+contr_mkt_typ as contr_mkt, tour_mkt_typ as tour_mkt, line,acct_no, owner_flag,
+sales_effort_seq_id,
+resort_name
+--CASE WHEN prescore NOT IN ('No Score','N/A') THEN 1 ELSE 0 END as prescore
+
+FROM FPA_salesandtours
+
+WHERE EXTRACT(year FRom t_date)>=2023
+and sales_effort_status='COMPLETED'
+AND sales_effort_type='TOUR'
+
+ORDER BY contr_cso,line
+),
+
+base_tc as(
+SELECT DISTINCT tour_monyear,contr_cso,tour_cso,contr_orig,contr_mkt,tour_mkt,line, resort_name,owner_flag,
+COUNT(acct_no) as contracts,
+COUNT(sales_effort_seq_id) as tours
+
+FROM base 
+
+GROUP BY tour_monyear,contr_cso,tour_cso,contr_orig,contr_mkt,tour_mkt,line,resort_name,owner_flag
+
+),
+
+ratio_rank as(
+--Partioning and finding for each market channel which contr_orig takes the lead. 
+SELECT DISTINCT contr_cso,
+contr_mkt, 
+--line, 
+contr_orig,
+owner_flag, 
+contracts, 
+tours, 
+mkt_contr_total, 
+perc_total,
+RANK() Over (partition by contr_cso,contr_mkt/*,line*/ ORDER BY perc_total desc) as perc_rank 
+
+FROM 
+
+( 
+    SELECT DISTINCT contr_cso,
+    contr_mkt,
+    --line, 
+    contr_orig, 
+    owner_flag,
+    sum(contracts) OVER (partition by contr_mkt,contr_orig,/*line,*/contr_cso,owner_flag) as contracts, 
+    sum(tours) OVER (partition by contr_mkt,contr_orig,/*line,*/contr_cso,owner_flag)  as tours,
+    SUM(contracts) OVER (Partition by contr_cso,contr_mkt/*,line*/,owner_flag) as mkt_contr_total,
+    ROUND((sum(contracts) OVER (partition by contr_mkt,/*line,*/ contr_orig,contr_cso,owner_flag))/(SUM(contracts) OVER (Partition by contr_cso,contr_mkt/*,line*/,owner_flag)),3) as perc_total
+       
+    FROM base_tc 
+
+    WHERE contracts>0
+
+    ORDER BY contr_cso,
+    --contr_mkt, 
+    --line, 
+    contr_orig,
+    owner_flag
+ ) a
+
+WHERE contr_cso ='3' 
+--IN ('34','35','36') 
+
+ORDER BY contr_cso,
+contr_mkt,
+--line, 
+contr_orig
+
+
+)
+
+SELECT *
+
+FROM ratio_rank
+
+WHERE perc_rank<=2
+
+ORDER BY contr_cso, 
+contr_mkt, 
+--line,
+contr_orig,
+owner_flag
+;
