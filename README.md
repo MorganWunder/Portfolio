@@ -5,7 +5,7 @@
     <header>
         <div class="container">
             <div id="branding">
-                <h1>Morgan Wunder - Data Analytics Portfolio</h1>
+                <h1>Morgan Wunder - Data Portfolio</h1>
             </div>
         </div>
     </header>
