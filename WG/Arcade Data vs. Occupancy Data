@@ -17,7 +17,7 @@ FROM (
     , count(card_number) as card_cnt
     , sum(transaction_amount) as total_amount,
     source_location
-from SVCFPATABLEAU.ARC_TRANSACTIONS
+from Arcade_trans
 where transaction_type = 'Card Product Sales'
 group by TRANS_DATE, source_location
 ) a
@@ -36,7 +36,7 @@ LEFT JOIN (
     WHEN level_3_code='3100' THEN '3'
     END AS source_location_num
     
-    from SVCACTTABLEAU.OCC_MEGA
+    from Use
     --WHERe RESORT NOT IN (0,9)
     WHERE LEVEL_3_CODE in ('3110','3210','3100')
     --AND group_type <> 'House Use'
@@ -55,7 +55,7 @@ SELECT DISTINCT month_year, loc_code, COUNT(unit_id) OVER (Partition by month_ye
 FROM (
 SELECT "RESORT_BUSINESS_ENTITY" as loc_code, "RES_BLDG_UNIT" as unit_id, "START_DATE" as start_date, "DateRange" as single_dt, TO_CHAR("DateRange",'mm-yyyy') as month_year
 
-FROM OUTOFORDER
+FROM Not_used
 
 ORDER BY start_date,res_bldg_unit,resort_business_entity
 
@@ -89,4 +89,4 @@ ORDER BY o.month_year
 
 SELECT *
 
-FROM SVCACTTABLEAU.res_data_daily
+FROM Daily_reservations
