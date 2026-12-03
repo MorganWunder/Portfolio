@@ -17,7 +17,7 @@ if not password:
 
 
 
-folder = Path(r"C:\Users\wunderm\Documents\Paramount Downloaded Attachments")
+folder = Path(r"C:\Users\Documents\Attachments")
 files=list(folder.glob("*.xlsx"))
 
 if not files:

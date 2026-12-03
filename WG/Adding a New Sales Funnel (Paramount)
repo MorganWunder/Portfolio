@@ -4,12 +4,12 @@
 
 WITH base AS (
     SELECT DISTINCT ic.invite_seq_id, i.invite_number, se.sales_effort_seq_id, i.country_code
-    FROM sam_invite i
-    INNER JOIN sam_invite_comment ic
+    FROM invite i
+    INNER JOIN invite_comment ic
         ON ic.invite_seq_id = i.invITE_SEQ_ID
-    INNER JOIN sam_invite_sales_effort se
+    INNER JOIN invite_sales_effort se
         ON se.invite_seq_id = i.INVITE_SEQ_ID
-    WHERE prospect_source = '5120800'
+    WHERE prospect_source = 'XXXXXXXXX'
 ),
 
 acct_detail AS (
@@ -33,7 +33,7 @@ acct_detail AS (
         se.sales_department,
         mr.*
     FROM base b
-    LEFT JOIN sam_sales_effort se
+    LEFT JOIN sales_effort se
         ON se.sales_effort_seq_id = b.sales_effort_seq_id
     LEFT JOIN (
         SELECT
@@ -52,8 +52,8 @@ acct_detail AS (
             m.type_code,
             m.type_date,
             c.contract_type
-        FROM MRCONTP c
-        LEFT JOIN MRMASTERP m
+        FROM Contracts c
+        LEFT JOIN ContractDetail m
             ON c.acct_no = m.acct_no
         WHERE c.survey_no IS NOT NULL
           AND EXTRACT(YEAR FROM c.contr_date) >= 2025
@@ -118,7 +118,7 @@ FROM paramount_tosales pts
 left JOIN ( --Customer name 
     SELECT DISTINCT sales_effort_seq_id, last_name,first_name
 
-    FROM sam_sales_effort_name sn 
+    FROM sales_effort_name sn 
 
     WHERE record_number=1
 ) sn ON pts.sales_effort_seq_id=sn.sales_effort_seq_id
@@ -126,7 +126,7 @@ left JOIN ( --Customer name
 LEFT JOIN ( --Using tour log from the field, has TAB IDs 
     SELECT third_party_invite_no, prospect_first_name, Prospect_last_name, tour_seq_id
     
-    FROM www.paramount_tour_log
+    FROM paramount_tour_log
     ) ptl ON ptl.tour_seq_id=pts.SALES_EFFORT_SEQ_ID
 -------------------------------------------------------------------------------------
 LEFT JOIN ( --Rep name
@@ -156,9 +156,9 @@ FROM (
 
     FROM (
         SELECT sh.*,mr.contr_date, row_number() OVER (partition by sh.acct_no, trunc(sh.mod_dt)ORDER BY sh.mod_dt desc,status_seq desc) as daily_type_rank, mkt_src
-            FROM status_detail_hist sh
-            LEFT JOIN mrcontp mr ON sh.acct_no=mr.acct_no
-            WHERE mr.mkt_src IN ('5120800','0303770') --Add these other sources for the one off case of a person having 2 contracts. 
+            FROM detail_hist sh
+            LEFT JOIN Contracts mr ON sh.acct_no=mr.acct_no
+            WHERE mr.mkt_src IN ('XXXXX','XXXXX') --Add these other sources for the one off case of a person having 2 contracts. 
         )a 
         
     
@@ -205,11 +205,11 @@ FROM (
     select mop.*,
     RANK() OVER (Partition by mop.acct_no ORDER BY open_date desc) as max_open_date
 
-    from mort.mropenp mop,
-    mort.mrcontp mc
+    from open mop,
+    Contracts mc
 
     where mop.acct_no = mc.acct_no
-    AND mkt_src='5120800'
+    AND mkt_src='XXXXX'
     AND substr(doc_type,1,2)='DP'
 
     ORDER BY mop.acct_no
