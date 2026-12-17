@@ -46,7 +46,7 @@ Looking for a people minded big picture thinker with the skills of an analytics 
             <h2> Honorable Mentions </h2>
             <p> Other projects I've decided not to put above the fold but are still worth noting. </p>
             <ul>
-                <li> <strong> <a href="https://github.com/MorganWunder/Portfolio/tree/main/The-Monday-Report"> The Monday Report:</strong></a> Within the first few months of starting at Westgate, I saw inefficiencies in how long a weekly sales report took to build every Monday. We can't stand for that. I decided to take on revamping the visual lay out of the report and rebuilding the underlying query to turn a report that once took 2 hours to build and verify takes 5 minutes. </li>
+                <li> <strong> <a href="https://github.com/MorganWunder/Portfolio/blob/main/The-Monday-Report/New%20Underlying%20Query"> The Monday Report:</strong></a> Within the first few months of starting at Westgate, I saw inefficiencies in how long a weekly sales report took to build every Monday. We can't stand for that. I decided to take on revamping the visual lay out of the report and rebuilding the underlying query to turn a report that once took 2 hours to build and verify takes 5 minutes. </li>
             </ul>
         </div>
     </section>
